@@ -1,0 +1,832 @@
+--// ASCENSION + MEDITATE AUTO PERFECT + TECHNIQUES + CONFIG
+--// Delta compatible
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+
+local LocalPlayer = Players.LocalPlayer
+
+--==================================================
+-- REMOTES
+--==================================================
+
+local CultivationService = ReplicatedStorage
+    :WaitForChild("Packages")
+    :WaitForChild("Knit")
+    :WaitForChild("Services")
+    :WaitForChild("CultivationService")
+
+local RF = CultivationService:WaitForChild("RF")
+
+local Ascend = RF:WaitForChild("Ascend")
+local BuyTechnique = RF:WaitForChild("BuyTechnique")
+
+--==================================================
+-- MEDITATE CONFIG
+--==================================================
+
+local Config = ReplicatedStorage
+    :WaitForChild("Cultivation")
+    :WaitForChild("Config")
+
+local ConfigModule = require(Config)
+
+--==================================================
+-- SETTINGS
+--==================================================
+
+local AUTO_ASCEND = false
+local AUTO_PERFECT = false
+local AUTO_TECHNIQUES = false
+
+local ASCEND_DELAY = 2
+local PERFECT_OFFSET = 0
+local TECHNIQUE_CYCLE_DELAY = 1
+
+local AUTO_LOAD_CONFIG = true
+
+--==================================================
+-- RAYFIELD
+--==================================================
+
+local Rayfield
+
+local ok, result = pcall(function()
+    return loadstring(game:HttpGet(
+        "https://sirius.menu/rayfield"
+    ))()
+end)
+
+if ok then
+    Rayfield = result
+else
+    warn("Rayfield failed to load:", result)
+    return
+end
+
+local Window = Rayfield:CreateWindow({
+    Name = "Cultivation Automation",
+    LoadingTitle = "Cultivation Automation",
+    LoadingSubtitle = "Ascend + Meditate + Techniques",
+
+    ConfigurationSaving = {
+        Enabled = false
+    }
+})
+
+--==================================================
+-- ASCEND TAB
+--==================================================
+
+local AscendTab = Window:CreateTab("Ascend")
+
+AscendTab:CreateToggle({
+    Name = "Auto Ascend",
+    CurrentValue = false,
+    Flag = "AutoAscend",
+
+    Callback = function(Value)
+        AUTO_ASCEND = Value
+    end
+})
+
+AscendTab:CreateSlider({
+    Name = "Ascend Delay",
+    Range = {1, 30},
+    Increment = 1,
+    Suffix = " sec",
+    CurrentValue = 2,
+    Flag = "AscendDelay",
+
+    Callback = function(Value)
+        ASCEND_DELAY = Value
+    end
+})
+
+--==================================================
+-- MEDITATE TAB
+--==================================================
+
+local MeditateTab = Window:CreateTab("Meditate")
+
+MeditateTab:CreateToggle({
+    Name = "Auto Perfect",
+    CurrentValue = false,
+    Flag = "AutoPerfect",
+
+    Callback = function(Value)
+        AUTO_PERFECT = Value
+    end
+})
+
+MeditateTab:CreateSlider({
+    Name = "Perfect Offset",
+    Range = {-0.10, 0.10},
+    Increment = 0.01,
+    Suffix = " sec",
+    CurrentValue = 0,
+    Flag = "PerfectOffset",
+
+    Callback = function(Value)
+        PERFECT_OFFSET = Value
+    end
+})
+
+MeditateTab:CreateParagraph({
+    Title = "Auto Perfect",
+    Content =
+        "Watches the active Meditate minigame " ..
+        "and presses the Hit button when the " ..
+        "needle reaches the PERFECT core."
+})
+
+--==================================================
+-- TECHNIQUE TAB
+--==================================================
+
+local TechniqueTab = Window:CreateTab("Technique")
+
+TechniqueTab:CreateToggle({
+    Name = "Auto Techniques",
+    CurrentValue = false,
+    Flag = "AutoTechniques",
+
+    Callback = function(Value)
+        AUTO_TECHNIQUES = Value
+    end
+})
+
+--==================================================
+-- CYCLE DELAY: 1 - 15 SECONDS
+--==================================================
+
+TechniqueTab:CreateSlider({
+    Name = "Cycle Delay",
+    Range = {1, 15},
+    Increment = 0.1,
+    Suffix = " sec",
+    CurrentValue = 1,
+    Flag = "TechniqueCycleDelay",
+
+    Callback = function(Value)
+        TECHNIQUE_CYCLE_DELAY = Value
+    end
+})
+
+TechniqueTab:CreateParagraph({
+    Title = "Technique Cycle",
+    Content =
+        "Each cycle sends:\n" ..
+        "• Breathing\n" ..
+        "• Meridians\n" ..
+        "• Bone Temper\n" ..
+        "• Spirit Sense\n" ..
+        "• Seated Meditation\n\n" ..
+        "All five requests are started concurrently."
+})
+
+--==================================================
+-- FIND MEDITATE GUI
+--==================================================
+
+local function GetMeditateGUI()
+    local PlayerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+
+    if not PlayerGui then
+        return nil
+    end
+
+    local AscensionGUI =
+        PlayerGui:FindFirstChild("AscensionGUI", true)
+
+    if not AscensionGUI then
+        return nil
+    end
+
+    local Meditate =
+        AscensionGUI:FindFirstChild("Meditate", true)
+
+    if not Meditate then
+        return nil
+    end
+
+    return Meditate
+end
+
+local function GetHitButton()
+    local Meditate = GetMeditateGUI()
+
+    if not Meditate then
+        return nil
+    end
+
+    return Meditate:FindFirstChild("Hit", true)
+end
+
+--==================================================
+-- ASCEND LOOP
+--==================================================
+
+task.spawn(function()
+    while true do
+        if AUTO_ASCEND then
+
+            pcall(function()
+                Ascend:InvokeServer()
+            end)
+
+            task.wait(ASCEND_DELAY)
+
+        else
+            task.wait(0.1)
+        end
+    end
+end)
+
+--==================================================
+-- TECHNIQUE CYCLE
+--==================================================
+
+local TechniqueRunning = false
+
+local Techniques = {
+    "breathing",
+    "meridians",
+    "bonetemper",
+    "spiritsense",
+    "seatedmed"
+}
+
+local function FireTechnique(TechniqueName)
+
+    task.spawn(function()
+
+        pcall(function()
+
+            BuyTechnique:InvokeServer(
+                TechniqueName,
+                -1
+            )
+
+        end)
+
+    end)
+
+end
+
+task.spawn(function()
+
+    while true do
+
+        if AUTO_TECHNIQUES and not TechniqueRunning then
+
+            TechniqueRunning = true
+
+            for _, TechniqueName in ipairs(Techniques) do
+                FireTechnique(TechniqueName)
+            end
+
+            task.wait(TECHNIQUE_CYCLE_DELAY)
+
+            TechniqueRunning = false
+
+        else
+            task.wait(0.05)
+        end
+
+    end
+
+end)
+
+--==================================================
+-- MEDITATE STATE
+--==================================================
+
+local LastTap = 0
+
+local function IsMeditateActive(Meditate)
+
+    if not Meditate then
+        return false
+    end
+
+    if not Meditate.Visible then
+        return false
+    end
+
+    local Track = Meditate:FindFirstChild("Track")
+
+    if not Track then
+        return false
+    end
+
+    local Needle = Track:FindFirstChild("Needle")
+
+    if not Needle then
+        return false
+    end
+
+    return true
+end
+
+--==================================================
+-- AUTO PERFECT
+--==================================================
+
+RunService.RenderStepped:Connect(function()
+
+    if not AUTO_PERFECT then
+        return
+    end
+
+    local Meditate = GetMeditateGUI()
+
+    if not IsMeditateActive(Meditate) then
+        return
+    end
+
+    local Track = Meditate:FindFirstChild("Track")
+
+    if not Track then
+        return
+    end
+
+    local Groove = Track:FindFirstChild("Groove")
+
+    if not Groove then
+        return
+    end
+
+    local Needle = Groove:FindFirstChild("Needle")
+    local Zone = Groove:FindFirstChild("Zone")
+
+    if not Needle or not Zone then
+        return
+    end
+
+    local Hit = Meditate:FindFirstChild("Hit", true)
+
+    if not Hit then
+        return
+    end
+
+    --==============================================
+    -- ORIGINAL GAME POSITIONS
+    --==============================================
+
+    local needleX = Needle.Position.X.Scale
+    local zoneX = Zone.Position.X.Scale
+
+    local zoneHalfWidth =
+        Zone.Size.X.Scale / 2
+
+    local coreShare =
+        ConfigModule.MEDITATE_CORE_SHARE
+
+    if not coreShare then
+        coreShare = 0.15
+    end
+
+    local perfectWidth =
+        zoneHalfWidth * coreShare
+
+    --==============================================
+    -- PERFECT OFFSET
+    --==============================================
+
+    local sweepSeconds =
+        ConfigModule.MEDITATE_SWEEP_SECONDS
+
+    if sweepSeconds and PERFECT_OFFSET ~= 0 then
+
+        local offset =
+            PERFECT_OFFSET / sweepSeconds
+
+        zoneX = zoneX + offset
+
+    end
+
+    --==============================================
+    -- CHECK PERFECT
+    --==============================================
+
+    local distance =
+        math.abs(needleX - zoneX)
+
+    if distance <= perfectWidth then
+
+        local now = os.clock()
+
+        if now - LastTap >= 0.05 then
+
+            LastTap = now
+
+            pcall(function()
+
+                if Hit:IsA("GuiButton") then
+                    Hit:Activate()
+                end
+
+            end)
+
+        end
+    end
+
+end)
+
+--==================================================
+-- STATUS TAB
+--==================================================
+
+local StatusTab = Window:CreateTab("Status")
+
+StatusTab:CreateParagraph({
+    Title = "Automation",
+
+    Content =
+        "Auto Ascend: OFF\n" ..
+        "Auto Perfect: OFF\n" ..
+        "Auto Techniques: OFF\n\n" ..
+
+        "Meditate automatically watches the active " ..
+        "Meditate minigame and activates Hit inside " ..
+        "the PERFECT core.\n\n" ..
+
+        "Technique automation starts all five " ..
+        "BuyTechnique requests concurrently."
+})
+
+--==================================================
+-- CONFIG TAB
+--==================================================
+
+local ConfigTab = Window:CreateTab("Config")
+
+local CONFIG_FOLDER =
+    "CultivationAutomation"
+
+local CONFIG_FILE =
+    CONFIG_FOLDER .. "/config.json"
+
+--==================================================
+-- FILESYSTEM CHECK
+--==================================================
+
+local function CanUseFileSystem()
+
+    return type(isfolder) == "function"
+        and type(makefolder) == "function"
+        and type(isfile) == "function"
+        and type(writefile) == "function"
+        and type(readfile) == "function"
+
+end
+
+--==================================================
+-- ENSURE FOLDER
+--==================================================
+
+local function EnsureConfigFolder()
+
+    if not CanUseFileSystem() then
+        return false
+    end
+
+    if not isfolder(CONFIG_FOLDER) then
+
+        pcall(function()
+            makefolder(CONFIG_FOLDER)
+        end)
+
+    end
+
+    return isfolder(CONFIG_FOLDER)
+
+end
+
+--==================================================
+-- SAVE CONFIG
+--==================================================
+
+local function SaveConfig()
+
+    if not EnsureConfigFolder() then
+
+        Rayfield:Notify({
+            Title = "Config",
+            Content =
+                "Filesystem is not available.",
+            Duration = 4
+        })
+
+        return false
+    end
+
+    local Data = {
+
+        AutoAscend = AUTO_ASCEND,
+        AscendDelay = ASCEND_DELAY,
+
+        AutoPerfect = AUTO_PERFECT,
+        PerfectOffset = PERFECT_OFFSET,
+
+        AutoTechniques = AUTO_TECHNIQUES,
+        TechniqueCycleDelay =
+            TECHNIQUE_CYCLE_DELAY
+
+    }
+
+    local Success, Encoded =
+        pcall(function()
+
+            return HttpService:JSONEncode(Data)
+
+        end)
+
+    if not Success then
+
+        Rayfield:Notify({
+            Title = "Config",
+            Content =
+                "Failed to encode configuration.",
+            Duration = 4
+        })
+
+        return false
+    end
+
+    local Written =
+        pcall(function()
+
+            writefile(
+                CONFIG_FILE,
+                Encoded
+            )
+
+        end)
+
+    if not Written then
+
+        Rayfield:Notify({
+            Title = "Config",
+            Content =
+                "Failed to save configuration.",
+            Duration = 4
+        })
+
+        return false
+    end
+
+    Rayfield:Notify({
+        Title = "Config Saved",
+        Content =
+            "Your Cultivation settings were saved.",
+        Duration = 3
+    })
+
+    return true
+
+end
+
+--==================================================
+-- LOAD CONFIG
+--==================================================
+
+local function LoadConfig(Silent)
+
+    if not EnsureConfigFolder() then
+
+        if not Silent then
+
+            Rayfield:Notify({
+                Title = "Config",
+                Content =
+                    "Filesystem is not available.",
+                Duration = 4
+            })
+
+        end
+
+        return false
+    end
+
+    if not isfile(CONFIG_FILE) then
+
+        if not Silent then
+
+            Rayfield:Notify({
+                Title = "Config",
+                Content =
+                    "No saved configuration found.",
+                Duration = 4
+            })
+
+        end
+
+        return false
+    end
+
+    local Success, Data =
+        pcall(function()
+
+            return HttpService:JSONDecode(
+                readfile(CONFIG_FILE)
+            )
+
+        end)
+
+    if not Success or type(Data) ~= "table" then
+
+        if not Silent then
+
+            Rayfield:Notify({
+                Title = "Config",
+                Content =
+                    "Saved configuration is invalid.",
+                Duration = 4
+            })
+
+        end
+
+        return false
+    end
+
+    --==============================================
+    -- RESTORE VALUES
+    --==============================================
+
+    if Data.AutoAscend ~= nil then
+        AUTO_ASCEND = Data.AutoAscend
+    end
+
+    if Data.AscendDelay ~= nil then
+        ASCEND_DELAY = Data.AscendDelay
+    end
+
+    if Data.AutoPerfect ~= nil then
+        AUTO_PERFECT = Data.AutoPerfect
+    end
+
+    if Data.PerfectOffset ~= nil then
+        PERFECT_OFFSET = Data.PerfectOffset
+    end
+
+    if Data.AutoTechniques ~= nil then
+        AUTO_TECHNIQUES =
+            Data.AutoTechniques
+    end
+
+    if Data.TechniqueCycleDelay ~= nil then
+        TECHNIQUE_CYCLE_DELAY =
+            math.clamp(
+                Data.TechniqueCycleDelay,
+                1,
+                15
+            )
+    end
+
+    --==============================================
+    -- UPDATE RAYFIELD UI
+    --==============================================
+
+    pcall(function()
+        Rayfield.Flags.AutoAscend:Set(
+            AUTO_ASCEND
+        )
+    end)
+
+    pcall(function()
+        Rayfield.Flags.AscendDelay:Set(
+            ASCEND_DELAY
+        )
+    end)
+
+    pcall(function()
+        Rayfield.Flags.AutoPerfect:Set(
+            AUTO_PERFECT
+        )
+    end)
+
+    pcall(function()
+        Rayfield.Flags.PerfectOffset:Set(
+            PERFECT_OFFSET
+        )
+    end)
+
+    pcall(function()
+        Rayfield.Flags.AutoTechniques:Set(
+            AUTO_TECHNIQUES
+        )
+    end)
+
+    pcall(function()
+        Rayfield.Flags.TechniqueCycleDelay:Set(
+            TECHNIQUE_CYCLE_DELAY
+        )
+    end)
+
+    if not Silent then
+
+        Rayfield:Notify({
+            Title = "Config Loaded",
+            Content =
+                "Your saved settings were loaded.",
+            Duration = 3
+        })
+
+    end
+
+    return true
+
+end
+
+--==================================================
+-- SAVE BUTTON
+--==================================================
+
+ConfigTab:CreateButton({
+    Name = "Save Config",
+
+    Callback = function()
+        SaveConfig()
+    end
+})
+
+--==================================================
+-- LOAD BUTTON
+--==================================================
+
+ConfigTab:CreateButton({
+    Name = "Load Config",
+
+    Callback = function()
+        LoadConfig(false)
+    end
+})
+
+--==================================================
+-- AUTO LOAD TOGGLE
+--==================================================
+
+ConfigTab:CreateToggle({
+    Name = "Auto Load Config",
+
+    CurrentValue = true,
+
+    Flag = "AutoLoadConfig",
+
+    Callback = function(Value)
+        AUTO_LOAD_CONFIG = Value
+    end
+})
+
+--==================================================
+-- CONFIG INFO
+--==================================================
+
+ConfigTab:CreateParagraph({
+    Title = "Configuration",
+
+    Content =
+        "Save and load your automation settings.\n\n" ..
+
+        "Saved settings:\n" ..
+        "• Auto Ascend\n" ..
+        "• Ascend Delay\n" ..
+        "• Auto Perfect\n" ..
+        "• Perfect Offset\n" ..
+        "• Auto Techniques\n" ..
+        "• Technique Cycle Delay (1-15 sec)\n\n" ..
+
+        "Auto Load restores your last saved " ..
+        "configuration when the script starts."
+})
+
+--==================================================
+-- AUTO LOAD
+--==================================================
+
+task.spawn(function()
+
+    task.wait(1)
+
+    if AUTO_LOAD_CONFIG then
+        LoadConfig(true)
+    end
+
+end)
+
+--==================================================
+-- LOADED
+--==================================================
+
+Rayfield:Notify({
+    Title = "Cultivation Automation",
+
+    Content =
+        "Ascend + Meditate + Technique + Config loaded.",
+
+    Duration = 5
+})
